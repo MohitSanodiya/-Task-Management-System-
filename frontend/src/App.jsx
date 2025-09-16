@@ -22,10 +22,22 @@ const Dashboard = () => {
 
   const editTask = (task) => setEditTaskData(task);
 
+  // const deleteTask = async (id) => {
+  //   if(window.confirm("Are you sure?")){
+  //     await API.delete(`/tasks/${id}`);
+  //     fetchTasks();
+  //   }
+  // };
+
   const deleteTask = async (id) => {
-    if(window.confirm("Are you sure?")){
-      await API.delete(`/tasks/${id}`);
-      fetchTasks();
+    if (window.confirm("Are you sure?")) {
+      try {
+        await API.delete(`/tasks/${id}`);
+        fetchTasks(); // Refresh list after deletion
+      } catch (err) {
+        console.error("Error deleting task:", err.response?.data || err.message);
+        alert("Failed to delete task. Check console for details.");
+      }
     }
   };
 

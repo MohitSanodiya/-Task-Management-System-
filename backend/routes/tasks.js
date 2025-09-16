@@ -107,22 +107,40 @@ router.put('/:id', protect, async (req, res) => {
   }
 });
 
-// Delete Task (with confirmation client-side) - only creator or admin
+
+const mongoose = require('mongoose');
+
 router.delete('/:id', protect, async (req, res) => {
   try {
-    const task = await Task.findById(req.params.id);
+    const { id } = req.params;
+
+    // Validate ObjectId
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ msg: 'Invalid Task ID' });
+    }
+
+    // Find task
+    const task = await Task.findById(id);
     if (!task) return res.status(404).json({ msg: 'Task not found' });
 
-    if (req.user.role !== 'admin' && !task.createdBy.equals(req.user._id))
+    // Check permission
+    if (req.user.role !== 'admin' && !task.createdBy.equals(req.user._id)) {
       return res.status(403).json({ msg: 'Only creator or admin can delete' });
+    }
 
-    await task.remove();
-    res.json({ msg: 'Task deleted' });
+    // Delete task (use deleteOne instead of remove)
+    await Task.deleteOne({ _id: id });
+
+    res.json({ msg: 'Task deleted successfully' });
   } catch (err) {
-    console.error(err);
-    res.status(500).send('Server error');
+    console.error('Delete task error:', err.message);
+    res.status(500).json({ msg: 'Server error while deleting task' });
   }
 });
+
+
+
+
 
 // Update Status (mark completed/pending)
 router.patch('/:id/status', protect, async (req, res) => {
